@@ -38,8 +38,11 @@ class Canvas_1M_Dynamic(Dynamic_Analyzer):
                         self.__widths.append(float(row["value"]))
                 case 'CanvasRenderingContext2D.fillText':
                     if len(parsedArguments) >= 1:
-                        for char in parsedArguments[0]:
-                            self.__characters.add(char)
+                        text = parsedArguments[0]
+                        if isinstance(text, str):
+                            self.__characters.update(text)
+                        elif type(text) in (int, float):
+                            self.__characters.update(str(text))
                 case 'CanvasRenderingContext2D.fillStyle':
                     if row["operation"] == 'set' and row["value"]:
                         self.__colors.add(row["value"])

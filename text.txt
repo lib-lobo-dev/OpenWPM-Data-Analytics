@@ -1,0 +1,16 @@
+❯ ll /run/user/1000/podman/
+srwxr-xr-x - user 27 Nov 14:27  gvproxy-notify.sock
+
+~/gvisor-tap-vsock master
+❯ ll /run/user/1000/podman/gvproxy-notify.sock 
+srwxr-xr-x - user 27 Nov 14:27  /run/user/1000/podman/gvproxy-notify.sock
+
+~/gvisor-tap-vsock master
+❯ ls -l /usr/lib/podman/gvproxy
+  pacman -Qo /usr/lib/podman/gvproxy
+  pacman -Q podman gvisor-tap-vsock
+
+lrwxrwxrwx - root 27 Nov 14:24 󰡯 /usr/lib/podman/gvproxy -> /usr/bin/gvproxy
+/usr/lib/podman/gvproxy is owned by gvisor-tap-vsock 0.8.7-1
+podman 6.2.1-1.1
+gvisor-tap-vsock 0.8.7-1

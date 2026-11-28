@@ -5,6 +5,7 @@ from typing import List, Any
 import plyvel #type: ignore
 from pathlib import Path
 from analyzers.analyzer import Analyzer
+from analyzers.dynamic_analyzer import Dynamic_Analyzer
 from utils.into_table_utils import analyzerObjects_to_dataframe, dataframe_to_table,table_exists, table_to_dataframe, merge_dataframes, PROTECTED_TABLE_NAMES
 from utils.runHealth import runHealth
 
@@ -36,7 +37,18 @@ if __name__ == '__main__':
     logger: logging.Logger = GenerateLogger(datadir_path.joinpath("analysis.log") )
     database_url : URL = URL.create(drivername = "sqlite", database = str(datadir_path.joinpath("crawl-data.sqlite")) )
     engine : Engine = create_engine(database_url)
-    db : Any = plyvel.DB( str(datadir_path.joinpath(args.leveldb)) ) # type: ignore
+    leveldb_path = datadir_path.joinpath(args.leveldb)
+
+    db: Any = None
+
+    if leveldb_path.is_dir():
+        db = plyvel.DB(str(leveldb_path))
+    else:
+        logger.warning(
+            "LevelDB not found at %s. "
+            "Only dynamic analysis is available.",
+            leveldb_path,
+        )
 
     table_name : str = args.table_name
     if table_name in PROTECTED_TABLE_NAMES:
@@ -58,6 +70,28 @@ The table names used by OpenWPM:\n{PROTECTED_TABLE_NAMES}""")
     else:
         analyzer_objects: List[Analyzer] = all_analyzers(engine,db,logger)
 
+    if db is None:
+        skipped = [
+            analyzer.analysis_name()
+            for analyzer in analyzer_objects
+            if not isinstance(analyzer, Dynamic_Analyzer)
+        ]
+
+        if skipped:
+            logger.warning(
+                "Skipping analyzers requiring LevelDB: %s",
+                ", ".join(skipped),
+            )
+
+        analyzer_objects = [
+            analyzer
+            for analyzer in analyzer_objects
+            if isinstance(analyzer, Dynamic_Analyzer)
+        ]
+
+        if not analyzer_objects:
+            logger.error("No compatible analyzers selected.")
+            sys.exit(1)
 
     run_analyzers(analyzer_objects)
     results_df : pandas.DataFrame = analyzerObjects_to_dataframe(analyzer_objects)
